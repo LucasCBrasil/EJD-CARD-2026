@@ -98,8 +98,11 @@ const isValidSizeStock = (value: unknown): value is Record<string, number> | nul
     && Object.entries(value).every(([size, quantity]) =>
       productSizes.includes(size) && Number.isInteger(quantity) && Number(quantity) >= 0
     )
-    && Object.values(value as Record<string, number>).some((quantity) => quantity > 0)
   )
+
+// Só o cadastro exige unidades. Um produto esgotado precisa continuar editável.
+const hasSizeUnits = (value: Record<string, number> | null) =>
+  value === null || Object.values(value).some((quantity) => quantity > 0)
 
 
 const requireAuth = async (req: Request) => {
@@ -367,7 +370,7 @@ Deno.serve(async (req) => {
           (is_consigned !== undefined && typeof is_consigned !== 'boolean')
           || (category !== 'lojinha' && is_consigned === true)
           || (menu_category !== undefined && !menuCategories.includes(menu_category))
-          || (category === 'lojinha' && !isValidSizeStock(size_stock ?? null))
+          || (category === 'lojinha' && !(isValidSizeStock(size_stock ?? null) && hasSizeUnits(size_stock ?? null)))
         ) {
           return new Response(
             JSON.stringify({ success: false, error: 'Dados inválidos para consignação ou estoque por tamanho.' } as ApiResponse),

@@ -209,7 +209,7 @@ const CreateProductPage = () => {
       !sizeStock
       || Object.keys(sizeStock).length === 0
       || Object.values(sizeStock).some((quantity) => !Number.isInteger(quantity) || quantity < 0)
-      || Object.values(sizeStock).every((quantity) => quantity === 0)
+      || (!id && Object.values(sizeStock).every((quantity) => quantity === 0))
     )) {
       showWarning('Estoque por tamanho inválido', 'Informe o estoque de pelo menos um tamanho. Quantidades devem ser inteiras e não negativas.')
       return

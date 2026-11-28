@@ -519,5 +519,59 @@ SELECT is(
   'checkout mantem descontado o estoque do tamanho comprado'
 );
 
+SELECT is(
+  public.valid_lojinha_size_stock('{"P": 0, "GG": 0}'::JSONB),
+  TRUE,
+  'validacao aceita todos os tamanhos zerados'
+);
+
+CREATE TEMP TABLE test_last_unit_product AS
+SELECT saved.id AS product_id
+FROM public.save_lojinha_product_with_sizes(
+  NULL,
+  'Camiseta ultima unidade teste',
+  12.00,
+  NULL,
+  NULL,
+  FALSE,
+  '{"M": 0, "GG": 1}'::JSONB,
+  1,
+  TRUE
+) AS saved;
+
+CREATE TEMP TABLE test_last_unit_cart AS
+SELECT public.get_or_create_lojinha_cart(
+  '44444444-4444-4444-4444-444444444444',
+  '55555555-5555-5555-5555-555555555555'
+) AS cart_id;
+
+SELECT public.add_lojinha_cart_item(
+  (SELECT cart_id FROM test_last_unit_cart),
+  (SELECT product_id FROM test_last_unit_product),
+  1,
+  'GG'
+);
+
+SELECT is(
+  (SELECT stock FROM public.products WHERE id = (SELECT product_id FROM test_last_unit_product)),
+  0,
+  'reservar a ultima unidade zera o estoque do produto'
+);
+SELECT is(
+  (SELECT size_stock ->> 'GG' FROM public.products WHERE id = (SELECT product_id FROM test_last_unit_product)),
+  '0',
+  'reservar a ultima unidade zera o tamanho'
+);
+
+SELECT public.cancel_lojinha_cart(
+  (SELECT cart_id FROM test_last_unit_cart),
+  '55555555-5555-5555-5555-555555555555'
+);
+SELECT is(
+  (SELECT size_stock ->> 'GG' FROM public.products WHERE id = (SELECT product_id FROM test_last_unit_product)),
+  '1',
+  'cancelar o carrinho devolve a ultima unidade'
+);
+
 SELECT * FROM finish();
 ROLLBACK;
