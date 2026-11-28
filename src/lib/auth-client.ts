@@ -5,7 +5,7 @@
  * NÃO expõe cliente Supabase para queries de dados
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient, processLock } from '@supabase/supabase-js'
 import { useAuthStore } from '../stores/authStore'
 
 // Acessar store fora de componentes React
@@ -47,6 +47,8 @@ function getAuthClient() {
     auth: {
       persistSession: true,
       autoRefreshToken: true,
+      // Evita deadlock da Web Locks API (navigator.locks) entre abas suspensas no Safari/iOS
+      lock: processLock,
     },
   })
   
@@ -57,6 +59,17 @@ function getAuthClient() {
 
 // Flag para evitar chamadas concorrentes
 let _getSessionPromise: Promise<any> | null = null
+
+function hasOAuthCallbackParams(): boolean {
+  if (typeof window === 'undefined') return false
+  const hash = window.location.hash || ''
+  const search = window.location.search || ''
+  return (
+    hash.includes('access_token=') ||
+    hash.includes('error_description=') ||
+    new URLSearchParams(search).has('code')
+  )
+}
 
 export async function getAuthProviders(): Promise<{ google: boolean }> {
   if (!supabaseUrl || !supabaseAnonKey) return { google: false }
@@ -80,16 +93,18 @@ export const auth = {
       return _getSessionPromise
     }
     
-    // 2. Verificar cache no Zustand (apenas se store já foi inicializado)
-    try {
-      const store = getAuthStore()
-      const cachedSession = store.getCachedSession()
-      if (cachedSession) {
-        console.log('[auth-client] Retornando sessão do cache')
-        return { data: { session: cachedSession.session }, error: null }
+    // 2. Verificar cache no Zustand (pular se a URL contiver retorno de OAuth para processar o token)
+    if (!hasOAuthCallbackParams()) {
+      try {
+        const store = getAuthStore()
+        const cachedSession = store.getCachedSession()
+        if (cachedSession) {
+          console.log('[auth-client] Retornando sessão do cache')
+          return { data: { session: cachedSession.session }, error: null }
+        }
+      } catch (e) {
+        console.warn('[auth-client] Erro ao acessar cache:', e)
       }
-    } catch (e) {
-      console.warn('[auth-client] Erro ao acessar cache:', e)
     }
     
     // 3. Fazer requisição e salvar no store

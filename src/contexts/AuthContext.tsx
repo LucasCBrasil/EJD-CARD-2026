@@ -59,38 +59,53 @@ interface AuthProviderProps {
  * Carrega perfil completo do usuário via Edge Function
  * Esta função é chamada apenas UMA vez por login/sessão
  */
+let inFlightProfileRequest: { userId: string; promise: Promise<User | null> } | null = null
+
 const loadUserProfile = async (userId: string, authUser: any): Promise<User | null> => {
-  try {
-    // Buscar perfil via Edge Function (seguro!)
-    // A Edge Function já garante que a linha existe e está atualizada
-    const response = await api.getUserProfile()
-    
-    if (!response.success || !response.data) {
-      // Se falhar, retornar usuário básico com role padrão
+  if (inFlightProfileRequest?.userId === userId) {
+    return inFlightProfileRequest.promise
+  }
+
+  const promise = (async (): Promise<User | null> => {
+    try {
+      // Buscar perfil via Edge Function (seguro!)
+      // A Edge Function já garante que a linha existe e está atualizada
+      const response = await api.getUserProfile()
+      
+      if (!response.success || !response.data) {
+        // Se falhar, retornar usuário básico com role padrão
+        return {
+          id: authUser.id,
+          email: authUser.email || '',
+          name: authUser.user_metadata?.name || null,
+          role: 'encontrista',
+        }
+      }
+
+      return {
+        id: response.data.id,
+        email: response.data.email || authUser.email || '',
+        name: response.data.name || authUser.user_metadata?.name || null,
+        role: (response.data.role as any) || 'encontrista',
+      }
+    } catch (error) {
+      console.error('Error loading user profile:', error)
+      // Em caso de erro, retornar usuário básico
       return {
         id: authUser.id,
         email: authUser.email || '',
         name: authUser.user_metadata?.name || null,
         role: 'encontrista',
       }
+    } finally {
+      if (inFlightProfileRequest?.userId === userId) {
+        inFlightProfileRequest = null
+      }
     }
+  })()
 
-    return {
-      id: response.data.id,
-      email: response.data.email || authUser.email || '',
-      name: response.data.name || authUser.user_metadata?.name || null,
-      role: (response.data.role as any) || 'encontrista',
-    }
-  } catch (error) {
-    console.error('Error loading user profile:', error)
-    // Em caso de erro, retornar usuário básico
-    return {
-      id: authUser.id,
-      email: authUser.email || '',
-      name: authUser.user_metadata?.name || null,
-      role: 'encontrista',
-    }
-  }
+  inFlightProfileRequest = { userId, promise }
+  return promise
 }
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
@@ -176,8 +191,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       return
     }
     
+    let isActive = true
     console.log('[AuthProvider] Registrando onAuthStateChange listener')
-    const { data: sub } = auth.onAuthStateChange(async (_event, supaSession) => {
+    const { data: sub } = auth.onAuthStateChange((_event, supaSession) => {
       // Ignorar evento INITIAL_SESSION - já tratamos na inicialização
       if (_event === 'INITIAL_SESSION') {
         console.log('[AuthProvider] Ignorando INITIAL_SESSION (já tratado)')
@@ -186,7 +202,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       
       console.log('[AuthProvider] onAuthStateChange disparado:', _event)
       try {
-        const store = useAuthStore.getState()
+        const currentStore = useAuthStore.getState()
         
         if (supaSession) {
           // Atualizar sessão
@@ -197,16 +213,25 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           })
           
           // Atualizar cache
-          store.setCachedSession(supaSession)
+          currentStore.setCachedSession(supaSession)
           
-          // Se o usuário mudou ou não temos user no store, carregar perfil
-          if (!store.user || store.user.id !== supaSession.user.id) {
-            const userProfile = await loadUserProfile(supaSession.user.id, supaSession.user)
-            store.setUser(userProfile)
+          // Adiar carga de perfil para fora do callback do GoTrue (evita deadlock no lock interno)
+          if (!currentStore.user || currentStore.user.id !== supaSession.user.id) {
+            setTimeout(() => {
+              if (!isActive) return
+              loadUserProfile(supaSession.user.id, supaSession.user)
+                .then((userProfile) => {
+                  if (!isActive) return
+                  useAuthStore.getState().setUser(userProfile)
+                })
+                .catch((e) => {
+                  console.error('handleAuthChange error (loadUserProfile):', e)
+                })
+            }, 0)
           }
         } else {
           // Logout
-          store.reset()
+          currentStore.reset()
           setSession(null)
         }
       } catch (e) {
@@ -215,31 +240,32 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     })
     
     return () => {
+      isActive = false
       sub.subscription.unsubscribe()
     }
   }, [store.isInitialized])
 
   const login = async (email: string, password: string) => {
     const cleanEmail = (email || '').trim().toLowerCase()
-    const { error } = await auth.signInWithPassword({ email: cleanEmail, password })
+    const { data, error } = await auth.signInWithPassword({ email: cleanEmail, password })
     if (error) throw error
     
-    const { data: sessionData } = await auth.getSession()
-    const userId = sessionData.session?.user?.id
+    const activeSession = data?.session ?? (await auth.getSession()).data.session
+    const userId = activeSession?.user?.id
     if (!userId) return
     
-    // Carregar perfil completo (UMA única chamada)
-    const userProfile = await loadUserProfile(userId, sessionData.session.user)
-    store.setUser(userProfile)
+    store.setCachedSession(activeSession)
     
     // Atualizar sessão
-    if (sessionData.session) {
-      setSession({
-        access_token: sessionData.session.access_token,
-        refresh_token: sessionData.session.refresh_token,
-        expires_at: sessionData.session.expires_at,
-      })
-    }
+    setSession({
+      access_token: activeSession.access_token,
+      refresh_token: activeSession.refresh_token,
+      expires_at: activeSession.expires_at,
+    })
+    
+    // Carregar perfil completo (UMA única chamada)
+    const userProfile = await loadUserProfile(userId, activeSession.user)
+    store.setUser(userProfile)
   }
 
   const register = async (email: string, password: string, name: string) => {
