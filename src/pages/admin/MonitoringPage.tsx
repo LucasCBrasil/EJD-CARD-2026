@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react'
 import { usePermissions } from '../../hooks/usePermissions'
 import { api } from '../../lib/api-client'
+import AccountDetailsModal from './AccountDetailsModal'
 
 interface Transaction {
   id: string
@@ -112,6 +113,8 @@ const MonitoringPage: React.FC = () => {
   // Estados para abas e visibilidade de valores
   const [activeTab, setActiveTab] = useState<TabType>('transactions')
   const [showValues, setShowValues] = useState(false) // Padrão: escondido
+  // Só o id fica aqui, para a atualização de 5 s não fechar nem reiniciar o modal.
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null)
 
   // Estatísticas calculadas
   const stats = useMemo(() => {
@@ -546,7 +549,18 @@ const MonitoringPage: React.FC = () => {
                         </td>
                         <td className="px-3 py-2 text-ferro-900">
                           <div className="max-w-[150px] truncate" title={t.user_name || undefined}>
-                            {t.user_name || <em className="text-ferro-400">Sem nome</em>}
+                            {t.user_id ? (
+                              <button
+                                type="button"
+                                onClick={() => setSelectedUserId(t.user_id)}
+                                aria-haspopup="dialog"
+                                className="max-w-full truncate !p-0 !bg-transparent !border-0 !text-sm !font-semibold !text-anil-700 underline underline-offset-2"
+                              >
+                                {t.user_name || 'Sem nome'}
+                              </button>
+                            ) : (
+                              t.user_name || <em className="text-ferro-400">Sem nome</em>
+                            )}
                           </div>
                         </td>
                         <td className="px-3 py-2 text-right">
@@ -619,6 +633,17 @@ const MonitoringPage: React.FC = () => {
           </div>
         )}
       </div>
+      )}
+
+      {selectedUserId && (
+        <AccountDetailsModal
+          key={selectedUserId}
+          userId={selectedUserId}
+          showValues={showValues}
+          formatValue={(value) => formatCurrency(value, !showValues)}
+          onToggleValues={() => setShowValues((current) => !current)}
+          onClose={() => setSelectedUserId(null)}
+        />
       )}
     </div>
   )
