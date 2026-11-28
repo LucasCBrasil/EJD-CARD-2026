@@ -4,6 +4,7 @@ import { Header, ConfirmationModal } from '../../components/shared'
 import { useToastContext } from '../../contexts/ToastContext'
 import { productService, type Product } from '../../services/productService'
 import { LOJINHA_PRODUCT_SIZES } from '../../constants/productSizes'
+import { normalizeSearch } from '../../lib/search'
 import OptimizedImage from '../../components/ui/OptimizedImage';
 import { LANCHONETE_MENU_CATEGORIES, type ProductCategory } from '../../types'
 
@@ -26,6 +27,7 @@ const ListProductsPage = () => {
   const [currentPage, setCurrentPage] = useState(1)
   const [isLoading, setIsLoading] = useState(false)
   const [productToDelete, setProductToDelete] = useState<Product | null>(null)
+  const [search, setSearch] = useState('')
   const itemsPerPage = 6
 
   // Configurações específicas por contexto
@@ -55,6 +57,7 @@ const ListProductsPage = () => {
     loadProducts()
     // Resetar para a primeira página ao mudar de contexto
     setCurrentPage(1)
+    setSearch('')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [context])
 
@@ -66,18 +69,29 @@ const ListProductsPage = () => {
     setCurrentPage(1)
   }
 
+  // A busca filtra a lista inteira antes de paginar, para achar produtos de qualquer página
+  const searchTerm = normalizeSearch(search)
+  const filteredProducts = searchTerm
+    ? products.filter((product) => normalizeSearch(product.name).includes(searchTerm))
+    : products
+
   // Calcular paginação
-  const totalPages = Math.ceil(products.length / itemsPerPage)
+  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage)
   const indexOfLastItem = currentPage * itemsPerPage
   const indexOfFirstItem = indexOfLastItem - itemsPerPage
-  const currentProducts = products.slice(indexOfFirstItem, indexOfLastItem)
+  const currentProducts = filteredProducts.slice(indexOfFirstItem, indexOfLastItem)
 
   // Verificar se a página atual é válida
   useEffect(() => {
-    if (products.length > 0 && currentPage > totalPages) {
+    if (filteredProducts.length > 0 && currentPage > totalPages) {
       setCurrentPage(totalPages)
     }
-  }, [products.length, currentPage, totalPages])
+  }, [filteredProducts.length, currentPage, totalPages])
+
+  const handleSearchChange = (value: string) => {
+    setSearch(value)
+    setCurrentPage(1)
+  }
 
   const handlePageChange = (pageNumber: number) => {
     setCurrentPage(pageNumber)
@@ -153,6 +167,32 @@ const ListProductsPage = () => {
         showLogo={false}
       />
 
+      {context === 'lojinha' && products.length > 0 && (
+        <div className="relative">
+          <label htmlFor="lojinha-products-search" className="sr-only">
+            Buscar produto da lojinha
+          </label>
+          <input
+            id="lojinha-products-search"
+            type="search"
+            value={search}
+            onChange={(event) => handleSearchChange(event.target.value)}
+            placeholder="Buscar produto pelo nome..."
+            className="w-full rounded-xl border-2 border-ferro-300 bg-creme-50 px-4 py-2.5 pr-10 text-sm text-ferro-900 placeholder:text-ferro-400 focus:border-ferro-800 focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => handleSearchChange('')}
+              aria-label="Limpar busca"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-sm font-semibold text-ferro-500 hover:bg-creme-200 hover:text-ferro-900"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Lista de Produtos */}
       {products.length === 0 ? (
         <div className="painel p-8 md:p-12 text-center">
@@ -169,6 +209,12 @@ const ListProductsPage = () => {
           >
             + Cadastrar {itemSingularTitle}
           </button>
+        </div>
+      ) : filteredProducts.length === 0 ? (
+        <div className="bg-creme-100 rounded-xl border border-ferro-200 p-8 text-center">
+          <p className="text-ferro-600">
+            Nenhum produto encontrado para <strong>"{search.trim()}"</strong>.
+          </p>
         </div>
       ) : (
         <>
@@ -300,7 +346,7 @@ const ListProductsPage = () => {
 
           {/* Informações de Paginação */}
           <div className="text-center text-sm text-ferro-500">
-            Mostrando {indexOfFirstItem + 1} - {Math.min(indexOfLastItem, products.length)} de {products.length} {context === 'lojinha' ? 'produtos' : 'itens'}
+            Mostrando {indexOfFirstItem + 1} - {Math.min(indexOfLastItem, filteredProducts.length)} de {filteredProducts.length} {context === 'lojinha' ? 'produtos' : 'itens'}
           </div>
         </>
       )}
