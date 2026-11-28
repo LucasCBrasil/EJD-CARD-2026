@@ -3,6 +3,7 @@ import { requireAuth, getUserRole } from '../_shared/auth.ts'
 import { getUserPermissions } from '../_shared/roles.ts'
 import type { ApiResponse } from '../_shared/types.ts'
 import { getCorsHeaders } from '../_shared/cors.ts'
+import { buildAccountSearchFilter } from '../_shared/account-search.ts'
 
 Deno.serve(async (req) => {
   const origin = req.headers.get('origin')
@@ -51,9 +52,9 @@ Deno.serve(async (req) => {
     } else if (!canBrowseAccounts) {
       query = query.eq('id', authResult.id)
     } else {
-      const search = (url.searchParams.get('search') || '').replace(/[,%()]/g, '').trim()
-      if (search) {
-        query = query.or(`name.ilike.%${search}%,email.ilike.%${search}%`).limit(50)
+      const searchFilter = buildAccountSearchFilter(url.searchParams.get('search') || '')
+      if (searchFilter) {
+        query = query.or(searchFilter).limit(50)
       } else {
         query = query.limit(1000)
       }
