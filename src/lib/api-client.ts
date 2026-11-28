@@ -433,6 +433,7 @@ export interface LanchoneteOrder {
   deliveredAt: string | null
   customerName?: string
   customerWhatsapp?: string | null
+  cancellationSource?: 'lanchonete' | 'usuario' | null
   items: Array<{ productId: string; productName: string; quantity: number; price: number }>
 }
 

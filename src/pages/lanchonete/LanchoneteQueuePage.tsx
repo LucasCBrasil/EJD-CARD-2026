@@ -190,6 +190,10 @@ const LanchoneteQueuePage: React.FC = () => {
                   </div>
                 </div>
 
+                {order.status === 'cancelled' && (
+                  <p className="text-sm text-ferro-700">Cancelado por: {order.cancellationSource === 'lanchonete' ? 'Lanchonete' : order.cancellationSource === 'usuario' ? 'Próprio usuário' : 'Não identificado'}</p>
+                )}
+
                 <ul className="space-y-0.5 text-ferro-900">
                   {order.items.map((item) => (
                     <li key={item.productId} className="flex gap-2">
