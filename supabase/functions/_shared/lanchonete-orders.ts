@@ -77,6 +77,9 @@ interface SaleRow {
   status: string
   created_at: string
   status_updated_at: string | null
+  status_updated_by?: string | null
+  user_id?: string | null
+  cancellation_source?: 'lanchonete' | 'usuario' | null
   delivered_at: string | null
   sale_items?: { product_id: string; product_name: string; quantity: number; price: number | string }[]
   user?: CustomerRow | CustomerRow[] | null
@@ -88,7 +91,7 @@ interface CustomerRow {
   whatsapp?: string | null
 }
 
-export const SALE_SELECT = 'id, sale_number, total, status, created_at, status_updated_at, delivered_at, sale_items(product_id, product_name, quantity, price)'
+export const SALE_SELECT = 'id, sale_number, total, status, created_at, status_updated_at, status_updated_by, user_id, cancellation_source, delivered_at, sale_items(product_id, product_name, quantity, price)'
 
 export const mapOrder = (sale: SaleRow) => {
   // Join N:1 vem como objeto em runtime; sem tipos gerados o client infere array
@@ -103,6 +106,9 @@ export const mapOrder = (sale: SaleRow) => {
     deliveredAt: sale.delivered_at,
     customerName: customer ? (customer.name || customer.email || 'Sem nome') : undefined,
     customerWhatsapp: customer?.whatsapp ?? null,
+    cancellationSource: sale.status === 'cancelled'
+      ? sale.cancellation_source ?? (sale.status_updated_by && sale.user_id && sale.status_updated_by !== sale.user_id ? 'lanchonete' : null)
+      : null,
     items: (sale.sale_items || []).map((item) => ({
       productId: item.product_id,
       productName: item.product_name,
