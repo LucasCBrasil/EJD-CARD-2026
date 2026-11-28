@@ -4,30 +4,53 @@ import { api } from '../lib/api-client'
 import { BRAZIL_DDI, DDI_OPTIONS, applyPhoneEdit, formatNational, toStoredPhone } from '../lib/phoneMask'
 
 const OTHER_DDI = 'outro'
+const RETRY_DELAYS_MS = [5_000, 20_000, 60_000]
 
 export default function ContactGate() {
   const { user, logout } = useAuth()
-  const [state, setState] = useState<'loading' | 'required' | 'done' | 'error'>('loading')
+  const [required, setRequired] = useState(false)
   const [ddiChoice, setDdiChoice] = useState(BRAZIL_DDI)
   const [customDdi, setCustomDdi] = useState('')
   const [number, setNumber] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
-  const [attempt, setAttempt] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!user?.id) return
     let active = true
-    setState('loading')
-    api.getContactStatus().then(result => {
+    let pending = false
+    let settled = false
+    let retries = 0
+    let timer: ReturnType<typeof setTimeout> | undefined
+    setRequired(false)
+    // Consulta em silêncio: enquanto ela não responde, ou se falhar, o app segue liberado. A venda no balcão continua exigindo o código em make-sale.
+    const check = async () => {
+      if (pending || settled) return
+      pending = true
+      clearTimeout(timer)
+      const result = await api.getContactStatus()
+      pending = false
       if (!active) return
-      setState(!result.success || !result.data ? 'error' : result.data.required && !result.data.whatsapp ? 'required' : 'done')
-    })
-    return () => { active = false }
-  }, [user?.id, attempt])
+      if (result.success && result.data) {
+        settled = true
+        setRequired(result.data.required && !result.data.whatsapp)
+      } else if (retries < RETRY_DELAYS_MS.length) {
+        // Sem nova tentativa, quem não tem número só descobriria quando a venda fosse recusada. O limite evita pressionar um servidor fora do ar.
+        timer = setTimeout(check, RETRY_DELAYS_MS[retries++])
+      }
+    }
+    const checkWhenVisible = () => { if (document.visibilityState === 'visible') void check() }
+    document.addEventListener('visibilitychange', checkWhenVisible)
+    void check()
+    return () => {
+      active = false
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', checkWhenVisible)
+    }
+  }, [user?.id])
 
-  if (!user || state === 'done') return null
+  if (!user || !required) return null
   const ddi = ddiChoice === OTHER_DDI ? customDdi : ddiChoice
   const isBrazil = ddi === BRAZIL_DDI
   const submit = async (event: React.FormEvent) => {
@@ -37,7 +60,7 @@ export default function ContactGate() {
     setSaving(true)
     const result = await api.saveContact(digits)
     setSaving(false)
-    if (result.success) setState('done')
+    if (result.success) setRequired(false)
     else setError(result.error || 'Não foi possível salvar. Tente novamente.')
   }
   const handleNumberChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -58,7 +81,7 @@ export default function ContactGate() {
   return <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="contact-title">
     <div className="painel w-full max-w-md p-6 text-ferro-900">
       <h2 id="contact-title" className="text-xl font-display font-semibold uppercase">Contato de WhatsApp</h2>
-      {state === 'loading' ? <p className="mt-3">Verificando informações de contato...</p> : state === 'error' ? <div className="mt-3"><p role="alert">Não foi possível verificar suas informações de contato.</p><button type="button" onClick={() => setAttempt(x => x + 1)}>Tentar novamente</button></div> : <form onSubmit={submit} className="mt-3 space-y-4">
+      <form onSubmit={submit} className="mt-3 space-y-4">
         <p>Informe seu número de WhatsApp com DDD para continuar.</p>
         <div>
           <label htmlFor="contact-number" className="block">WhatsApp</label>
@@ -73,8 +96,8 @@ export default function ContactGate() {
         </div>
         {error && <p role="alert" className="text-vagao-700">{error}</p>}
         <button type="submit" disabled={saving}>{saving ? 'Salvando...' : 'Salvar e continuar'}</button>
-      </form>}
-      {state !== 'loading' && <button type="button" className="mt-3" onClick={() => void logout()}>Sair</button>}
+      </form>
+      <button type="button" className="mt-3" onClick={() => void logout()}>Sair</button>
     </div>
   </div>
 }
