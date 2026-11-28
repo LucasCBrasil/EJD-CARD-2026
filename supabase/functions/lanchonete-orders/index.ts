@@ -52,25 +52,53 @@ Deno.serve(async (req) => {
         return jsonResponse(origin, { success: false, error: 'Status inválido' }, 400)
       }
 
-      let query = supabase
-        .from('sales')
-        .select(`${SALE_SELECT}, user:app_users!sales_user_id_fkey(name, email, whatsapp)`)
-        .eq('category', 'lanchonete')
-        .eq('origin', 'autoatendimento')
+      let data: Parameters<typeof mapOrder>[0][] = []
 
-      // Fila em ordem de chegada; encerrados do mais recente para o mais antigo
-      query = isOpen
-        ? query.in('status', [...OPEN_ORDER_STATUSES]).order('created_at', { ascending: true }).limit(200)
-        : query.eq('status', status).order('status_updated_at', { ascending: false }).limit(30)
+      if (isOpen) {
+        // Busca todas as páginas para não perder pedidos antigos quando a fila
+        // ultrapassar o limite padrão de 1.000 registros do Supabase.
+        const pageSize = 1000
+        let offset = 0
 
-      const { data, error } = await query
+        while (true) {
+          const { data: page, error } = await supabase
+            .from('sales')
+            .select(`${SALE_SELECT}, user:app_users!sales_user_id_fkey(name, email)`)
+            .eq('category', 'lanchonete')
+            .eq('origin', 'autoatendimento')
+            .in('status', [...OPEN_ORDER_STATUSES])
+            .order('created_at', { ascending: true })
+            .range(offset, offset + pageSize - 1)
 
-      if (error) {
-        console.error('Error listing lanchonete orders:', error.message)
-        return jsonResponse(origin, { success: false, error: 'Erro ao buscar pedidos' }, 500)
+          if (error) {
+            console.error('Error listing lanchonete orders:', error.message)
+            return jsonResponse(origin, { success: false, error: 'Erro ao buscar pedidos' }, 500)
+          }
+
+          const rows = page || []
+          data.push(...rows)
+          if (rows.length < pageSize) break
+          offset += pageSize
+        }
+      } else {
+        // Histórico encerrado continua limitado aos 30 registros mais recentes.
+        const { data: page, error } = await supabase
+          .from('sales')
+          .select(`${SALE_SELECT}, user:app_users!sales_user_id_fkey(name, email)`)
+          .eq('category', 'lanchonete')
+          .eq('origin', 'autoatendimento')
+          .eq('status', status)
+          .order('status_updated_at', { ascending: false })
+          .limit(30)
+
+        if (error) {
+          console.error('Error listing lanchonete orders:', error.message)
+          return jsonResponse(origin, { success: false, error: 'Erro ao buscar pedidos' }, 500)
+        }
+        data = page || []
       }
 
-      return jsonResponse(origin, { success: true, data: (data || []).map(mapOrder) })
+      return jsonResponse(origin, { success: true, data: data.map(mapOrder) })
     }
 
     if (req.method === 'POST') {
