@@ -161,7 +161,7 @@ const LojinhaCatalogPage: React.FC = () => {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Buscar item na lojinha..."
-              className="w-full rounded-xl border-2 border-ferro-300 bg-creme-50 px-4 py-2.5 pr-10 text-sm text-ferro-900 placeholder:text-ferro-400 focus:border-ferro-800 focus:outline-none"
+              className="w-full rounded-xl border-2 border-ferro-300 bg-creme-50 px-4 py-2.5 pr-10 text-sm text-ferro-900 placeholder:text-ferro-400 focus:border-ferro-800 focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
             />
             {search && (
               <button
