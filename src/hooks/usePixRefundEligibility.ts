@@ -14,6 +14,7 @@ export function usePixRefundEligibility() {
     enabled: !!user?.id,
     retry: false,
     refetchOnWindowFocus: true,
-    staleTime: 0,
+    // Cada consulta custa várias leituras no banco. Quem decide o formulário chama refetch antes de usar o resultado.
+    staleTime: 1000 * 60 * 5,
   })
 }

@@ -43,7 +43,8 @@ export function useAccountByUserId(userId: string, enabled = true) {
     enabled: enabled && !!userId,
     retry: false,
     staleTime: 0,
-    refetchInterval: 15000,
+    // A barra de saldo fica em todas as telas logadas, então este intervalo multiplica a carga no Supabase por aparelho aberto.
+    refetchInterval: 1000 * 60,
     refetchOnWindowFocus: true,
   })
 }

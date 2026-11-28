@@ -5,7 +5,7 @@ import { usePixRefundEligibility } from '../hooks/usePixRefundEligibility'
 import { Button } from './shared'
 
 export default function PixRefundCheckbox() {
-  const { data } = usePixRefundEligibility()
+  const { data, refetch, isFetching } = usePixRefundEligibility()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -22,7 +22,7 @@ export default function PixRefundCheckbox() {
   }
   return <>
     {data.pending ? <p role="status" className="text-sm text-ferro-700">Solicitação de ressarcimento pendente.</p> :
-      <label className="flex items-center gap-2 text-sm text-ferro-900 cursor-pointer"><input type="checkbox" checked={open} onChange={e => { setError(''); setOpen(e.target.checked) }} />Solicitar ressarcimento do saldo</label>}
+      <label className="flex items-center gap-2 text-sm text-ferro-900 cursor-pointer"><input type="checkbox" checked={open} onChange={e => { setError(''); setOpen(e.target.checked); if (e.target.checked) void refetch() }} />Solicitar ressarcimento do saldo</label>}
     {open && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="original-pix-refund-title">
       <form onSubmit={submit} className="painel w-full max-w-md p-6 text-left space-y-4">
         <h2 id="original-pix-refund-title" className="text-xl font-semibold">Solicitar ressarcimento</h2>
@@ -34,7 +34,7 @@ export default function PixRefundCheckbox() {
           <label className="block">Chave Pix<input required maxLength={200} value={pix} onChange={e => setPix(e.target.value)} className="mt-1 w-full rounded border border-ferro-300 p-2" /></label>
         </>}
         {error && <p role="alert" className="text-vagao-700">{error}</p>}
-        <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy}>Confirmar solicitação</Button><Button type="button" variant="secondary" disabled={busy} onClick={() => setOpen(false)}>Cancelar</Button></div>
+        <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy || isFetching}>Confirmar solicitação</Button><Button type="button" variant="secondary" disabled={busy} onClick={() => setOpen(false)}>Cancelar</Button></div>
       </form>
     </div>}
   </>
