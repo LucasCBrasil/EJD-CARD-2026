@@ -1,5 +1,6 @@
 import { createSupabaseClient } from './supabase.ts'
 import { validatePayment } from './mercadopago-validation.ts'
+import { describeMercadoPagoError } from './mercadopago-error.ts'
 
 export async function mercadoPago(path: string, options: RequestInit = {}) {
   const token = Deno.env.get('MERCADO_PAGO_ACCESS_TOKEN')
@@ -11,7 +12,7 @@ export async function mercadoPago(path: string, options: RequestInit = {}) {
   })
   const data = await response.json()
   if (!response.ok) {
-    console.error('Mercado Pago request failed:', response.status)
+    console.error('Mercado Pago request failed:', response.status, describeMercadoPagoError(data))
     throw new Error('Não foi possível processar o Pix no Mercado Pago. Tente novamente.')
   }
   return data
