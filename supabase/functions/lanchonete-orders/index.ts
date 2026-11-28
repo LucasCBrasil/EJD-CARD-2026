@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
         while (true) {
           const { data: page, error } = await supabase
             .from('sales')
-            .select(`${SALE_SELECT}, user:app_users!sales_user_id_fkey(name, email)`)
+            .select(`${SALE_SELECT}, user:app_users!sales_user_id_fkey(name, email, whatsapp)`)
             .eq('category', 'lanchonete')
             .eq('origin', 'autoatendimento')
             .in('status', [...OPEN_ORDER_STATUSES])
@@ -80,11 +80,33 @@ Deno.serve(async (req) => {
           if (rows.length < pageSize) break
           offset += pageSize
         }
+      } else if (status === 'cancelled') {
+        const pageSize = 1000
+        let offset = 0
+        while (true) {
+          const { data: page, error } = await supabase
+            .from('sales')
+            .select(`${SALE_SELECT}, user:app_users!sales_user_id_fkey(name, email, whatsapp)`)
+            .eq('category', 'lanchonete')
+            .eq('origin', 'autoatendimento')
+            .eq('status', 'cancelled')
+            .order('status_updated_at', { ascending: false, nullsFirst: false })
+            .order('id', { ascending: false })
+            .range(offset, offset + pageSize - 1)
+          if (error) {
+            console.error('Error listing cancelled lanchonete orders:', error.message)
+            return jsonResponse(origin, { success: false, error: 'Erro ao buscar pedidos' }, 500)
+          }
+          const rows = page || []
+          data.push(...rows)
+          if (rows.length < pageSize) break
+          offset += pageSize
+        }
       } else {
         // Histórico encerrado continua limitado aos 30 registros mais recentes.
         const { data: page, error } = await supabase
           .from('sales')
-          .select(`${SALE_SELECT}, user:app_users!sales_user_id_fkey(name, email)`)
+          .select(`${SALE_SELECT}, user:app_users!sales_user_id_fkey(name, email, whatsapp)`)
           .eq('category', 'lanchonete')
           .eq('origin', 'autoatendimento')
           .eq('status', status)

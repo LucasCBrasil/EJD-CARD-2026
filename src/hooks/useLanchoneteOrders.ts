@@ -109,7 +109,7 @@ export function useLanchoneteQueue(status: 'open' | 'delivered' | 'cancelled' = 
     queryFn: async () => unwrap(await api.listLanchoneteOrders(status), 'Erro ao carregar a fila') || [],
     staleTime: 1000 * 3,
     refetchOnWindowFocus: true,
-    refetchInterval: status === 'open' ? 1000 * 5 : false, // fila "em tempo real" por polling
+    refetchInterval: status === 'open' ? 1000 * 5 : status === 'cancelled' ? 1000 * 10 : false,
   })
 }
 
