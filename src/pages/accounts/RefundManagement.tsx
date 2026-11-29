@@ -5,6 +5,18 @@ import { Button } from '../../components/shared'
 type Refund = { id: string; mercado_pago_eligible?: boolean; pix_key: string | null; whatsapp: string | null; status: string; created_at: string; authorized_at?: string | null; zero_balance_closed_at?: string | null; manual_settlement_amount?: number | null; manual_claimed_by?: string | null; manual_claim_mine?: boolean; app_users: { name: string; email: string; balance: number } | null; credits: { amount: number; description: string; created_at: string; created_by: string | null }[]; operations?: { id: string; amount: number; status: string }[]; account_operations?: { id: string; status: string }[] }
 type ManualClaim = { id: string; name: string; amount: number; pix_key: string; whatsapp: string | null; balance_changed: boolean }
 
+function UserCredits({ item }: { item: Refund }) {
+  return <details>
+    <summary className="cursor-pointer font-semibold underline underline-offset-2">{item.app_users?.name || item.app_users?.email || 'Usuário'}</summary>
+    <div className="mt-2 min-w-56 space-y-2 font-normal">
+      <strong>Créditos registrados</strong>
+      {item.credits.length ? <ul className="list-disc space-y-1 pl-5">{item.credits.map((credit, index) => <li key={index}>
+        {credit.description || 'Crédito'} — R$ {Number(credit.amount).toFixed(2).replace('.', ',')} ({new Date(credit.created_at).toLocaleString('pt-BR')})
+      </li>)}</ul> : <p>Nenhum crédito registrado.</p>}
+    </div>
+  </details>
+}
+
 function isPixOnly(item: Refund) {
   if (item.manual_claimed_by) return false
   return item.mercado_pago_eligible === true || item.operations?.some(operation => ['prepared', 'processing', 'unknown'].includes(operation.status)) === true
@@ -91,7 +103,7 @@ export default function RefundManagement() {
             const released = item.operations?.some(o => ['cancelled', 'rejected'].includes(o.status)) === true
             const status = pendingOperation ? 'Aguardando confirmação' : item.status === 'pending' ? (released ? 'Pendente — reserva liberada' : 'Pendente') : 'Autorizado — pagamento não confirmado'
             return <tr key={item.id} className="border-t border-ferro-200">
-              <td className="p-4 font-semibold">{item.app_users?.name || item.app_users?.email || 'Usuário'}</td>
+              <td className="p-4"><UserCredits item={item} /></td>
               <td className="p-4">{item.app_users ? `R$ ${Number(item.app_users.balance).toFixed(2).replace('.', ',')}` : 'Indisponível'}</td>
               <td className="p-4">{status}</td>
               <td className="p-4">{item.status === 'pending' ? <Button disabled={busy} onClick={() => void authorize(item.id, pendingOperation)}>{pendingOperation ? 'Consultar ou retomar' : 'Autorizar devolução'}</Button> : '—'}</td>
@@ -102,7 +114,7 @@ export default function RefundManagement() {
       {tab === 'manual' && visibleItems.length > 0 && <div className="overflow-x-auto rounded-xl border border-ferro-200"><table className="w-full min-w-[640px] text-left text-sm">
         <thead className="bg-ferro-100"><tr><th scope="col" className="p-4">Usuário</th><th scope="col" className="p-4">Saldo atual</th><th scope="col" className="p-4">Chave Pix informada</th><th scope="col" className="p-4">Ação</th></tr></thead>
         <tbody>{visibleItems.map(item => <tr key={item.id} className="border-t border-ferro-200">
-          <td className="p-4 font-semibold">{item.app_users?.name || item.app_users?.email || 'Usuário'}</td><td className="p-4">{item.app_users ? `R$ ${Number(item.app_users.balance).toFixed(2).replace('.', ',')}` : 'Indisponível'}</td><td className="p-4 break-all">{item.pix_key || 'Não informada — contate a pessoa'}</td>
+          <td className="p-4"><UserCredits item={item} /></td><td className="p-4">{item.app_users ? `R$ ${Number(item.app_users.balance).toFixed(2).replace('.', ',')}` : 'Indisponível'}</td><td className="p-4 break-all">{item.pix_key || 'Não informada — contate a pessoa'}</td>
           <td className="p-4">{item.status === 'pending' ? <Button disabled={busy || !item.pix_key || (!!item.manual_claimed_by && !item.manual_claim_mine) || (!item.manual_claim_mine && (!item.app_users || Number(item.app_users.balance) <= 0 || item.account_operations?.some(o => ['prepared', 'processing', 'unknown'].includes(o.status))))} onClick={() => void openManual(item)}>{item.manual_claimed_by ? (item.manual_claim_mine ? 'Retomar ressarcimento' : 'Em atendimento') : 'Registrar baixa manual'}</Button> : '—'}</td>
         </tr>)}</tbody></table></div>}
       {tab === 'approved' && visibleItems.length > 0 && <div className="overflow-x-auto rounded-xl border border-ferro-200">
@@ -116,7 +128,7 @@ export default function RefundManagement() {
             const type = zeroBalance ? 'Saldo zerado' : item.manual_settlement_amount != null ? (approvedPix.length ? 'Pix e manual' : 'Manual') : 'Pix'
             const status = zeroBalance ? (item.zero_balance_closed_at ? 'Encerrado — sem saldo a ressarcir' : 'Autorizado — pagamento não confirmado') : item.status === 'pending' ? 'Solicitação pendente' : item.manual_settlement_amount != null ? 'Baixa manual registrada' : 'Reembolso Pix aprovado'
             return <tr key={item.id} className="border-t border-ferro-200 align-top">
-              <td className="p-4 font-semibold">{item.app_users?.name || item.app_users?.email || 'Usuário'}</td>
+              <td className="p-4"><UserCredits item={item} /></td>
               <td className="p-4 whitespace-nowrap">R$ {approvedTotal.toFixed(2).replace('.', ',')}</td>
               <td className="p-4">{type}</td><td className="p-4">{status}</td>
               <td className="p-4 whitespace-nowrap">{item.authorized_at ? new Date(item.authorized_at).toLocaleString('pt-BR') : 'Não informada'}</td>
