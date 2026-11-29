@@ -13,6 +13,8 @@ const SalesHistoryPage: React.FC = () => {
   const [allSales, setAllSales] = useState<Sale[]>([])
   const [searchName, setSearchName] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [isExporting, setIsExporting] = useState(false)
+  const [exportError, setExportError] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
   const [totalSales, setTotalSales] = useState(0)
   const itemsPerPage = 20
@@ -180,6 +182,76 @@ const SalesHistoryPage: React.FC = () => {
 
   const title = context === 'lojinha' ? 'Histórico · Lojinha' : 'Histórico · Lanchonete'
 
+  const exportSales = async () => {
+    setIsExporting(true)
+    setExportError('')
+    try {
+      const rows: any[] = []
+      const seen = new Set<string>()
+      const pageSize = 100
+      let page = 1
+      let expectedTotal: number | undefined
+      do {
+        const response = await api.listSales('lojinha', undefined, page, pageSize)
+        if (!response.success || response.total == null) throw new Error('Não foi possível carregar todas as vendas.')
+        if (expectedTotal !== undefined && response.total !== expectedTotal) throw new Error('As vendas mudaram durante a exportação. Tente novamente.')
+        expectedTotal = response.total
+        for (const sale of response.data || []) {
+          if (seen.has(sale.id)) throw new Error('As vendas mudaram durante a exportação. Tente novamente.')
+          seen.add(sale.id)
+          rows.push(sale)
+        }
+        if (!(response.data || []).length && rows.length < expectedTotal) throw new Error('Não foi possível carregar todas as vendas.')
+        page++
+      } while (rows.length < expectedTotal)
+
+      const { Workbook } = await import('exceljs')
+      const workbook = new Workbook()
+      const sheet = workbook.addWorksheet('Vendas')
+      sheet.columns = [
+        { header: 'Venda', key: 'sale', width: 20 },
+        { header: 'Data', key: 'date', width: 22 },
+        { header: 'Cliente', key: 'customer', width: 30 },
+        { header: 'E-mail', key: 'email', width: 32 },
+        { header: 'Vendedor', key: 'seller', width: 28 },
+        { header: 'Status', key: 'status', width: 22 },
+        { header: 'Produtos', key: 'products', width: 60 },
+        { header: 'Total (R$)', key: 'total', width: 18 },
+      ]
+      sheet.getRow(1).font = { bold: true }
+      sheet.getColumn('total').numFmt = '#,##0.00'
+      const search = searchName.trim().toLocaleLowerCase('pt-BR')
+      for (const sale of rows) {
+        const customer = sale.user_name || sale.customer_name || sale.user?.name || ''
+        if (search && !customer.toLocaleLowerCase('pt-BR').includes(search)) continue
+        const items = Array.isArray(sale.sale_items) ? sale.sale_items : sale.sale_items ? [sale.sale_items] : []
+        sheet.addRow({
+          sale: String(sale.sale_number ?? sale.sale_id ?? sale.id),
+          date: formatDate(sale.created_at || sale.createdAt),
+          customer,
+          email: sale.user_email || sale.user?.email || '',
+          seller: sale.seller?.name || '',
+          status: getOrderStatusLabel(sale.status || 'completed'),
+          products: items.map((item: any) => `${item.product_name || item.productName || 'Produto sem nome'} × ${item.quantity ?? 0} (R$ ${Number(item.price || 0).toFixed(2).replace('.', ',')} cada)`).join('; '),
+          total: Number(sale.total || 0),
+        })
+      }
+      const buffer = await workbook.xlsx.writeBuffer()
+      const url = URL.createObjectURL(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'relatorio-vendas-lojinha.xlsx'
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : 'Não foi possível gerar o relatório.')
+    } finally {
+      setIsExporting(false)
+    }
+  }
+
   const formatDate = (iso?: string | null): string => {
     if (!iso) {
       return 'Data não disponível'
@@ -218,6 +290,8 @@ const SalesHistoryPage: React.FC = () => {
         <h2 className="mt-3 text-2xl md:text-3xl font-display font-semibold uppercase tracking-wide text-ferro-900">{title}</h2>
         <p className="text-base text-ferro-700">Visualize todas as vendas realizadas</p>
         <div className="trilho w-full mt-4" />
+        {context === 'lojinha' && <button type="button" onClick={() => void exportSales()} disabled={isExporting || isLoading} className="mt-4 rounded-xl bg-ferro-800 px-5 py-3 font-display text-creme-50 disabled:opacity-50">{isExporting ? 'Gerando relatório...' : 'Baixar relatório em Excel'}</button>}
+        {exportError && <p role="alert" className="mt-2 text-vagao-700">{exportError}</p>}
       </div>
 
       {isEmpty ? (
