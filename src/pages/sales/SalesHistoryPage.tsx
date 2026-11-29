@@ -192,7 +192,7 @@ const SalesHistoryPage: React.FC = () => {
       let page = 1
       let expectedTotal: number | undefined
       do {
-        const response = await api.listSales('lojinha', undefined, page, pageSize)
+        const response = await api.listSales(context, undefined, page, pageSize)
         if (!response.success || response.total == null) throw new Error('Não foi possível carregar todas as vendas.')
         if (expectedTotal !== undefined && response.total !== expectedTotal) throw new Error('As vendas mudaram durante a exportação. Tente novamente.')
         expectedTotal = response.total
@@ -240,7 +240,7 @@ const SalesHistoryPage: React.FC = () => {
       const url = URL.createObjectURL(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
       const link = document.createElement('a')
       link.href = url
-      link.download = 'relatorio-vendas-lojinha.xlsx'
+      link.download = `relatorio-vendas-${context}.xlsx`
       document.body.appendChild(link)
       link.click()
       link.remove()
@@ -290,7 +290,7 @@ const SalesHistoryPage: React.FC = () => {
         <h2 className="mt-3 text-2xl md:text-3xl font-display font-semibold uppercase tracking-wide text-ferro-900">{title}</h2>
         <p className="text-base text-ferro-700">Visualize todas as vendas realizadas</p>
         <div className="trilho w-full mt-4" />
-        {context === 'lojinha' && <button type="button" onClick={() => void exportSales()} disabled={isExporting || isLoading} className="mt-4 rounded-xl bg-ferro-800 px-5 py-3 font-display text-creme-50 disabled:opacity-50">{isExporting ? 'Gerando relatório...' : 'Baixar relatório em Excel'}</button>}
+        <button type="button" onClick={() => void exportSales()} disabled={isExporting || isLoading} className="mt-4 rounded-xl bg-ferro-800 px-5 py-3 font-display text-creme-50 disabled:opacity-50">{isExporting ? 'Gerando relatório...' : 'Baixar relatório em Excel'}</button>
         {exportError && <p role="alert" className="mt-2 text-vagao-700">{exportError}</p>}
       </div>
 
