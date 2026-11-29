@@ -2,7 +2,7 @@
 import { api } from '../../lib/api-client'
 import { Button } from '../../components/shared'
 
-type Refund = { id: string; mercado_pago_eligible?: boolean; pix_key: string | null; whatsapp: string | null; status: string; created_at: string; authorized_at?: string | null; manual_settlement_amount?: number | null; manual_claimed_by?: string | null; manual_claim_mine?: boolean; app_users: { name: string; email: string; balance: number } | null; credits: { amount: number; description: string; created_at: string; created_by: string | null }[]; operations?: { id: string; amount: number; status: string }[]; account_operations?: { id: string; status: string }[] }
+type Refund = { id: string; mercado_pago_eligible?: boolean; pix_key: string | null; whatsapp: string | null; status: string; created_at: string; authorized_at?: string | null; zero_balance_closed_at?: string | null; manual_settlement_amount?: number | null; manual_claimed_by?: string | null; manual_claim_mine?: boolean; app_users: { name: string; email: string; balance: number } | null; credits: { amount: number; description: string; created_at: string; created_by: string | null }[]; operations?: { id: string; amount: number; status: string }[]; account_operations?: { id: string; status: string }[] }
 type ManualClaim = { id: string; name: string; amount: number; pix_key: string; whatsapp: string | null; balance_changed: boolean }
 
 function isPixOnly(item: Refund) {
@@ -18,7 +18,8 @@ export default function RefundManagement() {
   const [manualClaim, setManualClaim] = useState<ManualClaim | null>(null)
   const [modalError, setModalError] = useState('')
   const [tab, setTab] = useState<'pix' | 'manual' | 'approved'>('pix')
-  const isApproved = (item: Refund) => item.manual_settlement_amount != null || item.operations?.some(operation => operation.status === 'approved') === true
+  const isZeroBalance = (item: Refund) => item.zero_balance_closed_at != null
+  const isApproved = (item: Refund) => item.manual_settlement_amount != null || item.operations?.some(operation => operation.status === 'approved') === true || isZeroBalance(item)
   const approvedItems = items.filter(isApproved)
   const pixItems = items.filter(item => !isApproved(item) && isPixOnly(item))
   const manualItems = items.filter(item => !isApproved(item) && !isPixOnly(item))
@@ -111,8 +112,9 @@ export default function RefundManagement() {
             const approvedPix = (item.operations || []).filter(operation => operation.status === 'approved')
             const approvedTotal = approvedPix.reduce((sum, operation) => sum + Number(operation.amount), Number(item.manual_settlement_amount || 0))
             const pendingOperation = item.operations?.some(operation => ['prepared', 'processing', 'unknown'].includes(operation.status)) === true
-            const type = item.manual_settlement_amount != null ? (approvedPix.length ? 'Pix e manual' : 'Manual') : 'Pix'
-            const status = item.status === 'pending' ? 'Solicitação pendente' : item.manual_settlement_amount != null ? 'Baixa manual registrada' : 'Reembolso Pix aprovado'
+            const zeroBalance = isZeroBalance(item) && item.manual_settlement_amount == null && approvedPix.length === 0
+            const type = zeroBalance ? 'Saldo zerado' : item.manual_settlement_amount != null ? (approvedPix.length ? 'Pix e manual' : 'Manual') : 'Pix'
+            const status = zeroBalance ? 'Encerrado — sem saldo a ressarcir' : item.status === 'pending' ? 'Solicitação pendente' : item.manual_settlement_amount != null ? 'Baixa manual registrada' : 'Reembolso Pix aprovado'
             return <tr key={item.id} className="border-t border-ferro-200 align-top">
               <td className="p-4 font-semibold">{item.app_users?.name || item.app_users?.email || 'Usuário'}</td>
               <td className="p-4 whitespace-nowrap">R$ {approvedTotal.toFixed(2).replace('.', ',')}</td>
@@ -122,7 +124,7 @@ export default function RefundManagement() {
                 <div className="mt-2 min-w-56 space-y-2"><p>E-mail: {item.app_users?.email || 'Não informado'}</p><p>Saldo atual: {item.app_users ? `R$ ${Number(item.app_users.balance).toFixed(2).replace('.', ',')}` : 'Indisponível'}</p><p className="break-all">Chave Pix: {item.pix_key || 'Não informada'}</p><p>WhatsApp: {item.whatsapp || 'Não informado'}</p><p>Solicitado em: {new Date(item.created_at).toLocaleString('pt-BR')}</p>
                   <div><strong>Créditos registrados:</strong>{item.credits.length ? <ul className="list-disc pl-5">{item.credits.map((credit, index) => <li key={index}>{credit.description} — R$ {Number(credit.amount).toFixed(2).replace('.', ',')} ({new Date(credit.created_at).toLocaleDateString('pt-BR')})</li>)}</ul> : ' Nenhum crédito registrado.'}</div>
                   {item.operations?.map(operation => <p key={operation.id}>{operation.status === 'approved' ? 'Reembolso aprovado' : ['cancelled', 'rejected'].includes(operation.status) ? 'Reserva liberada ao saldo' : 'Reserva aguardando confirmação'}: R$ {Number(operation.amount).toFixed(2).replace('.', ',')}</p>)}
-                  {item.status === 'pending' && <Button disabled={busy} onClick={() => void authorize(item.id, pendingOperation)}>{pendingOperation ? 'Consultar ou retomar reembolso' : 'Autorizar devolução Pix'}</Button>}
+                  {item.status === 'pending' && !zeroBalance && <Button disabled={busy} onClick={() => void authorize(item.id, pendingOperation)}>{pendingOperation ? 'Consultar ou retomar reembolso' : 'Autorizar devolução Pix'}</Button>}
                 </div>
               </details></td>
             </tr>
