@@ -18,7 +18,7 @@ export default function RefundManagement() {
   const [manualClaim, setManualClaim] = useState<ManualClaim | null>(null)
   const [modalError, setModalError] = useState('')
   const [tab, setTab] = useState<'pix' | 'manual' | 'approved'>('pix')
-  const isZeroBalance = (item: Refund) => item.zero_balance_closed_at != null
+  const isZeroBalance = (item: Refund) => item.zero_balance_closed_at != null || (item.status === 'authorized' && item.app_users != null && item.app_users.balance != null && Number(item.app_users.balance) === 0 && !item.manual_claimed_by && !item.operations?.some(operation => ['prepared', 'processing', 'unknown'].includes(operation.status)))
   const isApproved = (item: Refund) => item.manual_settlement_amount != null || item.operations?.some(operation => operation.status === 'approved') === true || isZeroBalance(item)
   const approvedItems = items.filter(isApproved)
   const pixItems = items.filter(item => !isApproved(item) && isPixOnly(item))
@@ -114,7 +114,7 @@ export default function RefundManagement() {
             const pendingOperation = item.operations?.some(operation => ['prepared', 'processing', 'unknown'].includes(operation.status)) === true
             const zeroBalance = isZeroBalance(item) && item.manual_settlement_amount == null && approvedPix.length === 0
             const type = zeroBalance ? 'Saldo zerado' : item.manual_settlement_amount != null ? (approvedPix.length ? 'Pix e manual' : 'Manual') : 'Pix'
-            const status = zeroBalance ? 'Encerrado — sem saldo a ressarcir' : item.status === 'pending' ? 'Solicitação pendente' : item.manual_settlement_amount != null ? 'Baixa manual registrada' : 'Reembolso Pix aprovado'
+            const status = zeroBalance ? (item.zero_balance_closed_at ? 'Encerrado — sem saldo a ressarcir' : 'Autorizado — pagamento não confirmado') : item.status === 'pending' ? 'Solicitação pendente' : item.manual_settlement_amount != null ? 'Baixa manual registrada' : 'Reembolso Pix aprovado'
             return <tr key={item.id} className="border-t border-ferro-200 align-top">
               <td className="p-4 font-semibold">{item.app_users?.name || item.app_users?.email || 'Usuário'}</td>
               <td className="p-4 whitespace-nowrap">R$ {approvedTotal.toFixed(2).replace('.', ',')}</td>
