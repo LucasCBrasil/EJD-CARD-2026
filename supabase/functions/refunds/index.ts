@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
       if (!admin) return reply({ success: false, error: 'Acesso negado' }, 403)
       const { error: closeError } = await db.rpc('close_zero_balance_refunds')
       if (closeError) throw closeError
-      const { data, error } = await db.from('refund_requests').select('*, app_users!refund_requests_user_id_fkey(name,email,balance)').order('created_at', { ascending: false })
+      const { data, error } = await db.from('refund_requests').select('*, app_users!refund_requests_user_id_fkey(name,email,balance,whatsapp)').order('created_at', { ascending: false })
       if (error) throw error
       const ids = [...new Set((data || []).map((row: any) => row.user_id))]
       let credits: any[] = []
