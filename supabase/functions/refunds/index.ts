@@ -24,9 +24,13 @@ Deno.serve(async (req) => {
       const ids = [...new Set((data || []).map((row: any) => row.user_id))]
       let credits: any[] = []
       if (ids.length) {
-        const result = await db.from('transactions').select('user_id,amount,description,created_at,created_by').in('user_id', ids).eq('type', 'credit').order('created_at', { ascending: false })
-        if (result.error) throw result.error
-        credits = result.data || []
+        const pageSize = 1000
+        for (let offset = 0; ; offset += pageSize) {
+          const result = await db.from('transactions').select('id,user_id,amount,description,created_at,created_by').in('user_id', ids).eq('type', 'credit').order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + pageSize - 1)
+          if (result.error) throw result.error
+          credits.push(...(result.data || []))
+          if ((result.data || []).length < pageSize) break
+        }
       }
       const idsRequests = (data || []).map((row: any) => row.id)
       let operations: any[] = []
