@@ -2,13 +2,14 @@
 import { api } from '../../lib/api-client'
 import { Button } from '../../components/shared'
 
-type Refund = { id: string; mercado_pago_eligible?: boolean; pix_key: string | null; whatsapp: string | null; status: string; created_at: string; authorized_at?: string | null; zero_balance_closed_at?: string | null; manual_settlement_amount?: number | null; manual_claimed_by?: string | null; manual_claim_mine?: boolean; app_users: { name: string; email: string; balance: number } | null; credits: { amount: number; description: string; created_at: string; created_by: string | null }[]; operations?: { id: string; amount: number; status: string }[]; account_operations?: { id: string; status: string }[] }
+type Refund = { id: string; mercado_pago_eligible?: boolean; pix_key: string | null; whatsapp: string | null; status: string; created_at: string; authorized_at?: string | null; zero_balance_closed_at?: string | null; manual_settlement_amount?: number | null; manual_claimed_by?: string | null; manual_claim_mine?: boolean; app_users: { name: string; email: string; balance: number; whatsapp: string | null } | null; credits: { amount: number; description: string; created_at: string; created_by: string | null }[]; operations?: { id: string; amount: number; status: string }[]; account_operations?: { id: string; status: string }[] }
 type ManualClaim = { id: string; name: string; amount: number; pix_key: string; whatsapp: string | null; balance_changed: boolean }
 
 function UserCredits({ item }: { item: Refund }) {
   return <details>
     <summary className="cursor-pointer font-semibold underline underline-offset-2">{item.app_users?.name || item.app_users?.email || 'Usuário'}</summary>
     <div className="mt-2 min-w-56 space-y-2 font-normal">
+      <p><strong>WhatsApp:</strong> {item.whatsapp?.trim() || item.app_users?.whatsapp?.trim() || 'Não informado'}</p>
       <strong>Créditos registrados</strong>
       {item.credits.length ? <ul className="list-disc space-y-1 pl-5">{item.credits.map((credit, index) => <li key={index}>
         {credit.description || 'Crédito'} — R$ {Number(credit.amount).toFixed(2).replace('.', ',')} ({new Date(credit.created_at).toLocaleString('pt-BR')})
