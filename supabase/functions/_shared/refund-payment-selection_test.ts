@@ -26,3 +26,9 @@ Deno.test('rejeita histórico que não corresponde ao saldo', () => {
   try { selectRefundPayment(transactions, payments, 12, [], now) } catch { rejected = true }
   if (!rejected) throw new Error('Histórico divergente foi aceito')
 })
+Deno.test('seleciona Pix elegível para saldo devolvido por estorno de pedido conciliado', () => {
+  const actor = '12345678-1234-1234-1234-123456789012'
+  const debit = { id: 'order', type: 'debit', amount: -5, created_by: actor, created_at: times[3], description: 'Pedido Lanchonete #957' }
+  const credit = { id: 'refund', type: 'credit', amount: 5, created_by: actor, created_at: times[4], description: 'Estorno pedido Lanchonete #957' }
+  if (selectRefundPayment([transactions[0], debit, credit], [payments[0]], 40, [], now)?.id !== 'p0') throw new Error('Pix elegível não foi selecionado')
+})
