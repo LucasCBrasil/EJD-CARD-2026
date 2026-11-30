@@ -30,6 +30,8 @@ export interface RolePermissions {
   // Histórico de vendas (ver relatórios)
   canViewSalesHistoryLojinha: boolean
   canViewSalesHistoryLanchonete: boolean
+  canViewSalesSummaryLojinha: boolean
+  canViewSalesSummaryLanchonete: boolean
   
   // Pedidos
   canViewOpenOrders: boolean
@@ -61,6 +63,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, RolePermissions> = {
     canSellLanchonete: true,
     canViewSalesHistoryLojinha: true,
     canViewSalesHistoryLanchonete: true,
+    canViewSalesSummaryLojinha: true,
+    canViewSalesSummaryLanchonete: true,
     canViewOpenOrders: true,
     canMarkAsDelivered: true,
     canSelfOrderLanchonete: true,
@@ -84,6 +88,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, RolePermissions> = {
     canSellLanchonete: false,
     canViewSalesHistoryLojinha: true,
     canViewSalesHistoryLanchonete: false,
+    canViewSalesSummaryLojinha: false,
+    canViewSalesSummaryLanchonete: false,
     canViewOpenOrders: true,
     canMarkAsDelivered: true,
     canSelfOrderLanchonete: true,
@@ -107,6 +113,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, RolePermissions> = {
     canSellLanchonete: false,
     canViewSalesHistoryLojinha: true,
     canViewSalesHistoryLanchonete: false,
+    canViewSalesSummaryLojinha: true,
+    canViewSalesSummaryLanchonete: false,
     canViewOpenOrders: true,
     canMarkAsDelivered: true,
     canSelfOrderLanchonete: true,
@@ -130,6 +138,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, RolePermissions> = {
     canSellLanchonete: true,
     canViewSalesHistoryLojinha: false,
     canViewSalesHistoryLanchonete: true,
+    canViewSalesSummaryLojinha: false,
+    canViewSalesSummaryLanchonete: false,
     canViewOpenOrders: false,
     canMarkAsDelivered: false,
     canSelfOrderLanchonete: true,
@@ -153,6 +163,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, RolePermissions> = {
     canSellLanchonete: true,
     canViewSalesHistoryLojinha: false,
     canViewSalesHistoryLanchonete: true,
+    canViewSalesSummaryLojinha: false,
+    canViewSalesSummaryLanchonete: true,
     canViewOpenOrders: false,
     canMarkAsDelivered: false,
     canSelfOrderLanchonete: true,
@@ -176,6 +188,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, RolePermissions> = {
     canSellLanchonete: false,
     canViewSalesHistoryLojinha: false,
     canViewSalesHistoryLanchonete: false,
+    canViewSalesSummaryLojinha: false,
+    canViewSalesSummaryLanchonete: false,
     canViewOpenOrders: false,
     canMarkAsDelivered: false,
     canSelfOrderLanchonete: true,
@@ -199,6 +213,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, RolePermissions> = {
     canSellLanchonete: false,
     canViewSalesHistoryLojinha: false,
     canViewSalesHistoryLanchonete: false,
+    canViewSalesSummaryLojinha: false,
+    canViewSalesSummaryLanchonete: false,
     canViewOpenOrders: false,
     canMarkAsDelivered: false,
     canSelfOrderLanchonete: true,
@@ -222,6 +238,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, RolePermissions> = {
     canSellLanchonete: false,
     canViewSalesHistoryLojinha: false,
     canViewSalesHistoryLanchonete: false,
+    canViewSalesSummaryLojinha: false,
+    canViewSalesSummaryLanchonete: false,
     canViewOpenOrders: false,
     canMarkAsDelivered: false,
     canSelfOrderLanchonete: true,

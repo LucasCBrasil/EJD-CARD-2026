@@ -8,6 +8,7 @@ const LojinhaPage = () => {
     canSellLojinha,
     canManageProductsLojinha,
     canViewSalesHistoryLojinha,
+    canViewSalesSummaryLojinha,
     canViewOpenOrders,
     canViewLojinhaCatalog,
     isLojinhaStaff,
@@ -44,6 +45,15 @@ const LojinhaPage = () => {
       color: 'from-anil-600 to-anil-800',
       gradient: 'border-anil-300',
       canAccess: canViewSalesHistoryLojinha
+    },
+    {
+      icon: '📈',
+      title: 'Resumo de Vendas',
+      description: 'Ver valores e quantidade de itens vendidos',
+      path: '/resumo/lojinha',
+      color: 'from-latao-400 to-latao-600',
+      gradient: 'border-latao-300',
+      canAccess: canViewSalesSummaryLojinha
     },
     {
       icon: '📦',

@@ -25,6 +25,8 @@ import { Route as LayoutLanchoneteIndexRouteImport } from './routes/_layout/lanc
 import { Route as LayoutAccountsIndexRouteImport } from './routes/_layout/accounts/index'
 import { Route as LayoutVendasLojinhaRouteImport } from './routes/_layout/vendas/lojinha'
 import { Route as LayoutVendasLanchoneteRouteImport } from './routes/_layout/vendas/lanchonete'
+import { Route as LayoutResumoLojinhaRouteImport } from './routes/_layout/resumo/lojinha'
+import { Route as LayoutResumoLanchoneteRouteImport } from './routes/_layout/resumo/lanchonete'
 import { Route as LayoutPixPaymentIdRouteImport } from './routes/_layout/pix/$paymentId'
 import { Route as LayoutLojinhaSelectRouteImport } from './routes/_layout/lojinha/select'
 import { Route as LayoutLojinhaCatalogoRouteImport } from './routes/_layout/lojinha/catalogo'
@@ -123,6 +125,16 @@ const LayoutVendasLojinhaRoute = LayoutVendasLojinhaRouteImport.update({
 const LayoutVendasLanchoneteRoute = LayoutVendasLanchoneteRouteImport.update({
   id: '/vendas/lanchonete',
   path: '/vendas/lanchonete',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutResumoLojinhaRoute = LayoutResumoLojinhaRouteImport.update({
+  id: '/resumo/lojinha',
+  path: '/resumo/lojinha',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutResumoLanchoneteRoute = LayoutResumoLanchoneteRouteImport.update({
+  id: '/resumo/lanchonete',
+  path: '/resumo/lanchonete',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutPixPaymentIdRoute = LayoutPixPaymentIdRouteImport.update({
@@ -259,6 +271,8 @@ export interface FileRoutesByFullPath {
   '/lojinha/catalogo': typeof LayoutLojinhaCatalogoRoute
   '/lojinha/select': typeof LayoutLojinhaSelectRoute
   '/pix/$paymentId': typeof LayoutPixPaymentIdRoute
+  '/resumo/lanchonete': typeof LayoutResumoLanchoneteRoute
+  '/resumo/lojinha': typeof LayoutResumoLojinhaRoute
   '/vendas/lanchonete': typeof LayoutVendasLanchoneteRoute
   '/vendas/lojinha': typeof LayoutVendasLojinhaRoute
   '/accounts': typeof LayoutAccountsIndexRoute
@@ -296,6 +310,8 @@ export interface FileRoutesByTo {
   '/lojinha/catalogo': typeof LayoutLojinhaCatalogoRoute
   '/lojinha/select': typeof LayoutLojinhaSelectRoute
   '/pix/$paymentId': typeof LayoutPixPaymentIdRoute
+  '/resumo/lanchonete': typeof LayoutResumoLanchoneteRoute
+  '/resumo/lojinha': typeof LayoutResumoLojinhaRoute
   '/vendas/lanchonete': typeof LayoutVendasLanchoneteRoute
   '/vendas/lojinha': typeof LayoutVendasLojinhaRoute
   '/accounts': typeof LayoutAccountsIndexRoute
@@ -335,6 +351,8 @@ export interface FileRoutesById {
   '/_layout/lojinha/catalogo': typeof LayoutLojinhaCatalogoRoute
   '/_layout/lojinha/select': typeof LayoutLojinhaSelectRoute
   '/_layout/pix/$paymentId': typeof LayoutPixPaymentIdRoute
+  '/_layout/resumo/lanchonete': typeof LayoutResumoLanchoneteRoute
+  '/_layout/resumo/lojinha': typeof LayoutResumoLojinhaRoute
   '/_layout/vendas/lanchonete': typeof LayoutVendasLanchoneteRoute
   '/_layout/vendas/lojinha': typeof LayoutVendasLojinhaRoute
   '/_layout/accounts/': typeof LayoutAccountsIndexRoute
@@ -374,6 +392,8 @@ export interface FileRouteTypes {
     | '/lojinha/catalogo'
     | '/lojinha/select'
     | '/pix/$paymentId'
+    | '/resumo/lanchonete'
+    | '/resumo/lojinha'
     | '/vendas/lanchonete'
     | '/vendas/lojinha'
     | '/accounts'
@@ -411,6 +431,8 @@ export interface FileRouteTypes {
     | '/lojinha/catalogo'
     | '/lojinha/select'
     | '/pix/$paymentId'
+    | '/resumo/lanchonete'
+    | '/resumo/lojinha'
     | '/vendas/lanchonete'
     | '/vendas/lojinha'
     | '/accounts'
@@ -449,6 +471,8 @@ export interface FileRouteTypes {
     | '/_layout/lojinha/catalogo'
     | '/_layout/lojinha/select'
     | '/_layout/pix/$paymentId'
+    | '/_layout/resumo/lanchonete'
+    | '/_layout/resumo/lojinha'
     | '/_layout/vendas/lanchonete'
     | '/_layout/vendas/lojinha'
     | '/_layout/accounts/'
@@ -580,6 +604,20 @@ declare module '@tanstack/react-router' {
       path: '/vendas/lanchonete'
       fullPath: '/vendas/lanchonete'
       preLoaderRoute: typeof LayoutVendasLanchoneteRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/resumo/lojinha': {
+      id: '/_layout/resumo/lojinha'
+      path: '/resumo/lojinha'
+      fullPath: '/resumo/lojinha'
+      preLoaderRoute: typeof LayoutResumoLojinhaRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/resumo/lanchonete': {
+      id: '/_layout/resumo/lanchonete'
+      path: '/resumo/lanchonete'
+      fullPath: '/resumo/lanchonete'
+      preLoaderRoute: typeof LayoutResumoLanchoneteRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/pix/$paymentId': {
@@ -748,6 +786,8 @@ interface LayoutRouteChildren {
   LayoutLojinhaCatalogoRoute: typeof LayoutLojinhaCatalogoRoute
   LayoutLojinhaSelectRoute: typeof LayoutLojinhaSelectRoute
   LayoutPixPaymentIdRoute: typeof LayoutPixPaymentIdRoute
+  LayoutResumoLanchoneteRoute: typeof LayoutResumoLanchoneteRoute
+  LayoutResumoLojinhaRoute: typeof LayoutResumoLojinhaRoute
   LayoutVendasLanchoneteRoute: typeof LayoutVendasLanchoneteRoute
   LayoutVendasLojinhaRoute: typeof LayoutVendasLojinhaRoute
   LayoutAccountsIndexRoute: typeof LayoutAccountsIndexRoute
@@ -785,6 +825,8 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutLojinhaCatalogoRoute: LayoutLojinhaCatalogoRoute,
   LayoutLojinhaSelectRoute: LayoutLojinhaSelectRoute,
   LayoutPixPaymentIdRoute: LayoutPixPaymentIdRoute,
+  LayoutResumoLanchoneteRoute: LayoutResumoLanchoneteRoute,
+  LayoutResumoLojinhaRoute: LayoutResumoLojinhaRoute,
   LayoutVendasLanchoneteRoute: LayoutVendasLanchoneteRoute,
   LayoutVendasLojinhaRoute: LayoutVendasLojinhaRoute,
   LayoutAccountsIndexRoute: LayoutAccountsIndexRoute,
