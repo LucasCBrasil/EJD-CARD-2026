@@ -12,6 +12,16 @@ Deno.test('reserva após validar o pagamento original no provedor', async () => 
   const result=await prepareRefundReservation(db,'request1','admin',async () => remote)
   if(result.operationId!=='operation1'||calls.length!==1||calls[0].input.p_amount!==3) throw new Error('Reserva incorreta')
 })
+Deno.test('reserva R$ 5 do saldo em uma recarga Pix de R$ 16', async () => {
+  const p = { ...original, amount: 16 }
+  const transactions = [
+    { id: 'credit', type: 'credit', amount: 16, created_by: 'mercadopago_webhook', created_at: time },
+    { id: 'debit', type: 'debit', amount: -11, created_by: 'admin', created_at: new Date(Date.parse(time) + 1000).toISOString() },
+  ]
+  const { db, calls } = mockDb({ app_users: { balance: 5 }, transactions, pix_payments: [p] })
+  await prepareRefundReservation(db, 'request1', 'admin', async () => ({ ...remote, transaction_amount: 16 }))
+  if (calls[0]?.input.p_payment !== paymentId || calls[0]?.input.p_amount !== 5) throw new Error('A reserva deve corresponder ao saldo, não ao valor total da recarga')
+})
 Deno.test('reserva saldo misto integral na maior recarga original', async () => {
   const base = Date.now() - 86400000
   const timestamps = [0, 1, 2, 3, 4].map(i => new Date(base + i * 1000).toISOString())
