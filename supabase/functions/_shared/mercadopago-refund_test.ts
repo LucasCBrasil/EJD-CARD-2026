@@ -18,3 +18,11 @@ Deno.test('erro do provedor não é tratado como devolução confirmada', async 
   try { await requestMercadoPagoRefund({token:'test',paymentId:'123',amountCents:300,operationId}, async () => new Response('{}', {status:500})) } catch { failed = true }
   if (!failed) throw new Error('Falha do provedor foi aceita')
 })
+Deno.test('envia somente R$ 5 em um reembolso parcial', async () => {
+  const mock: typeof fetch = async (_url, options) => {
+    if (options?.body !== JSON.stringify({ amount: 5 })) throw new Error('A solicitação deve conter o valor parcial')
+    return new Response(JSON.stringify({ id: 456, payment_id: 123, amount: 5, status: 'approved' }), { status: 201 })
+  }
+  const result = await requestMercadoPagoRefund({ token: 'test', paymentId: '123', amountCents: 500, operationId }, mock)
+  if (result.status !== 'approved') throw new Error('Reembolso parcial não validado')
+})
