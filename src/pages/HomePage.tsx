@@ -37,6 +37,8 @@ const HomePage: React.FC = () => {
     isLojinhaStaff,
     canViewSalesHistoryLojinha,
     canViewSalesHistoryLanchonete,
+    canViewSalesSummaryLojinha,
+    canViewSalesSummaryLanchonete,
     canViewOpenOrders,
     canSelfOrderLanchonete,
     canManageLanchoneteOrders,
@@ -179,6 +181,13 @@ const HomePage: React.FC = () => {
             canAccess: canViewSalesHistoryLojinha
           },
           {
+            icon: '📈',
+            title: 'Resumo de Vendas',
+            description: 'Ver valores e quantidade de itens vendidos',
+            path: '/resumo/lojinha',
+            canAccess: canViewSalesSummaryLojinha
+          },
+          {
             icon: '📦',
             title: 'Cadastrar Produto',
             description: 'Adicionar novo produto',
@@ -244,6 +253,13 @@ const HomePage: React.FC = () => {
             description: 'Consultar vendas realizadas',
             path: '/historico/lanchonete',
             canAccess: canViewSalesHistoryLanchonete
+          },
+          {
+            icon: '📈',
+            title: 'Resumo de Vendas',
+            description: 'Ver valores e quantidade de itens vendidos',
+            path: '/resumo/lanchonete',
+            canAccess: canViewSalesSummaryLanchonete
           },
           {
             icon: '🥘',

@@ -44,6 +44,8 @@ export const usePermissions = () => {
     // Histórico
     canViewSalesHistoryLojinha: hasPermission(userRole, 'canViewSalesHistoryLojinha'),
     canViewSalesHistoryLanchonete: hasPermission(userRole, 'canViewSalesHistoryLanchonete'),
+    canViewSalesSummaryLojinha: hasPermission(userRole, 'canViewSalesSummaryLojinha'),
+    canViewSalesSummaryLanchonete: hasPermission(userRole, 'canViewSalesSummaryLanchonete'),
     
     // Entregas
     canViewOpenOrders: hasPermission(userRole, 'canViewOpenOrders'),

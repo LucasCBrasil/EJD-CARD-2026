@@ -197,6 +197,35 @@ export const api = {
       },
     }),
 
+  getSalesSummary: (category: 'lojinha' | 'lanchonete', productKey?: string) =>
+    request<{
+      success: boolean
+      data: {
+        totalAmount: number
+        salesCount: number
+        itemsCount: number
+        consignmentTotals: {
+          exclusive: { totalAmount: number; salesCount: number; itemsCount: number }
+          consigned: { totalAmount: number; salesCount: number; itemsCount: number }
+        }
+        products: Array<{
+          key: string
+          name: string
+          isConsigned: boolean
+          totalAmount: number
+          salesCount: number
+          itemsCount: number
+        }>
+      }
+      error?: string
+    }>('sales-summary', {
+      method: 'GET',
+      query: {
+        category,
+        ...(productKey ? { productKey } : {}),
+      },
+    }),
+
   // Orders
   listOrders: (category?: string) =>
     request<{ success: boolean; data: any[] }>('list-orders', {

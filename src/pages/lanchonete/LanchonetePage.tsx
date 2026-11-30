@@ -8,6 +8,7 @@ const LanchonetePage = () => {
     canSellLanchonete,
     canManageProductsLanchonete,
     canViewSalesHistoryLanchonete,
+    canViewSalesSummaryLanchonete,
     canSelfOrderLanchonete,
     canManageLanchoneteOrders
   } = usePermissions()
@@ -67,6 +68,15 @@ const LanchonetePage = () => {
       color: 'from-anil-600 to-anil-800',
       gradient: 'border-anil-300',
       canAccess: canViewSalesHistoryLanchonete
+    },
+    {
+      icon: '📈',
+      title: 'Resumo de Vendas',
+      description: 'Ver valores e quantidade de itens vendidos',
+      path: '/resumo/lanchonete',
+      color: 'from-vagao-500 to-vagao-700',
+      gradient: 'border-vagao-300',
+      canAccess: canViewSalesSummaryLanchonete
     },
     {
       icon: '/images/combo-lanchonete.png',
